@@ -1,0 +1,51 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ===== 虚拟环境 =====
+.venv/
+venv/
+env/
+
+# ===== Node.js =====
+node_modules/
+Frontend/dist/
+Frontend/build/
+Frontend/.vite/
+
+# ===== IDE =====
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+.classpath
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== 敏感文件 =====
+.env
+.env.local
+.env.development
+.env.production
+
+# ===== 日志（包含可能泄露的密钥） =====
+Backend/logs/*.log
+!Backend/logs/.gitkeep
+
+# ===== Jupyter =====
+.ipynb_checkpoints/
+
+# ===== Docker =====
+docker-compose.override.yml

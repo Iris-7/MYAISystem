@@ -1,0 +1,35 @@
+创建虚拟环境：
+conda create -n myenv python=3.9
+
+激活：
+conda activate myenv
+
+下载库，在项目根目录下：
+pip install -r requirements.txt
+
+查看：
+conda env list
+
+查看python，在激活的虚拟环境下：
+where.exe  python
+
+设置永久使用国内镜像源 （之后每次pip install 都不用单独再添加，速度快很多）：
+pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
+
+
+# 安装所有依赖
+D:\soft\Anaconda\envs\vanna2qaenv\python.exe -m pip install -r requirements.txt
+
+看包：
+pip list
+
+Redis启动：
+找到Redis安装目录，双击启动：
+redis-server.exe
+
+虚拟环境都有什么包:
+在项目根目录或虚拟环境激活状态下运行：pip list
+
+启动后端：python run.py
+
+启动前端，在前端目录下:npm run dev
