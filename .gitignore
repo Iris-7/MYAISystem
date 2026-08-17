@@ -43,6 +43,11 @@ desktop.ini
 # ===== 日志（包含可能泄露的密钥） =====
 Backend/logs/*.log
 !Backend/logs/.gitkeep
+Backend_v2/logs/*.log
+!Backend_v2/logs/.gitkeep
+
+# ===== ChromaDB =====
+Backend_v2/chroma_db/
 
 # ===== Jupyter =====
 .ipynb_checkpoints/

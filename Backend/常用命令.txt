@@ -33,3 +33,17 @@ redis-server.exe
 启动后端：python run.py
 
 启动前端，在前端目录下:npm run dev
+
+
+# 查看状态
+git status
+
+# 每次改代码后提交
+git add .
+git commit -m "描述性信息"
+
+# 查看历史
+git log --oneline
+
+# 回退到某个版本（谨慎使用）
+git reset --hard df2fdd6
