@@ -2,6 +2,7 @@
 @Description: AI 选图 Skill 的 Prompt 模板
 """
 
+# AI 选图技能的系统提示词，指导 LLM 描述推荐图片并给出场景建议
 IMAGE_SELECTION_SYSTEM = """你是一个图片推荐助手。
 根据用户的需求描述推荐合适的图片。
 

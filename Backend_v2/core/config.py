@@ -5,11 +5,17 @@
 from pydantic_settings import BaseSettings
 from pathlib import Path
 
+# 项目根目录为 core/ 的上一级
 ROOT_DIR = Path(__file__).parent.parent
 ENV_FILE = ROOT_DIR / ".env"
 
 
 class Settings(BaseSettings):
+    """
+    全局配置类，所有字段优先从 .env 文件和环境变量中读取。
+    包含第三方 API、数据库、Redis、JWT、向量数据库等配置项。
+    """
+
     # DeepSeek
     DEEPSEEK_API_KEY: str
     DEEPSEEK_BASE_URL: str
@@ -47,12 +53,20 @@ class Settings(BaseSettings):
     # ChromaDB
     CHROMA_DB_PATH: str = "./chroma_db"
 
+    # RAG Service
+    RAG_SERVICE_URL: str = "http://localhost:8090"
+
+    # MCP Server
+    MCP_SERVER_URL: str = "http://localhost:8091"
+
     @property
     def DATABASE_URL(self) -> str:
+        """拼接异步 MySQL 连接字符串。"""
         return f"mysql+aiomysql://{self.DB_USER}:{self.DB_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}"
 
     @property
     def REDIS_URL(self) -> str:
+        """拼接 Redis 连接字符串，有密码时自动携带认证信息。"""
         auth = f":{self.REDIS_PASSWORD}@" if self.REDIS_PASSWORD else ""
         return f"redis://{auth}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
 
@@ -62,4 +76,5 @@ class Settings(BaseSettings):
         case_sensitive = True
 
 
+# 全局单例，供其他模块直接引用
 settings = Settings()

@@ -1,1 +1,1 @@
-from skills.data_analysis.tool import call_dify_workflow
+"""数据分析技能包 — 工具已迁移至 mcp-service"""

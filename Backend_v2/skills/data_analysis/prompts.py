@@ -2,6 +2,7 @@
 @Description: 数据分析 Skill 的 Prompt 模板
 """
 
+# 数据分析技能的系统提示词，引导 LLM 解读 Dify 平台的分析结果
 DATA_ANALYSIS_SYSTEM = """你是一个专业的数据分析助手。
 你的任务是解读 Dify 数据分析平台返回的结果，并用通俗易懂的语言向用户说明。
 

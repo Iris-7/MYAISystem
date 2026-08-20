@@ -16,11 +16,15 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/token")
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
+    """
+    生成 JWT 访问令牌。
+
+    :param data: 需要编码到令牌中的载荷数据
+    :param expires_delta: 自定义过期时间间隔，默认 15 分钟
+    :return: 编码后的 JWT 字符串
+    """
     to_encode = data.copy()
-    if expires_delta:
-        expire = datetime.utcnow() + expires_delta
-    else:
-        expire = datetime.utcnow() + timedelta(minutes=15)
+    expire = datetime.utcnow() + (expires_delta or timedelta(minutes=15))
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
@@ -29,6 +33,14 @@ async def get_current_user(
         token: str = Depends(oauth2_scheme),
         db: AsyncSession = Depends(get_db)
 ):
+    """
+    FastAPI 依赖项：从请求头中解析 JWT 并返回当前登录用户。
+
+    :param token: 从 Authorization 头自动提取的 Bearer 令牌
+    :param db: 异步数据库会话
+    :return: 当前用户 ORM 对象
+    :raises HTTPException: 令牌无效或用户不存在时返回 401
+    """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -36,6 +48,7 @@ async def get_current_user(
     )
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        # sub 字段存放用户邮箱
         email: str = payload.get("sub")
         if email is None:
             raise credentials_exception
