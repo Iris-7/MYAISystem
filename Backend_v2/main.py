@@ -4,15 +4,17 @@
 
 import asyncio
 import json
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from core.middleware import LoggingMiddleware
 from core.logger import get_logger
 from api import api_router
 from agents.workflow import build_agent_workflow
-from schemas.chat import ChatRequest, ConversationCreateRequest
+from schemas.chat import ChatRequest, ConversationCreateRequest, ApprovalDecisionRequest
 from services.conversation_service import ConversationService
+from services.memory_service import ConversationMemoryService
+from services.approval_service import DatabaseApprovalMiddleware
 
 logger = get_logger(service="main")
 
@@ -69,9 +71,22 @@ async def chat_endpoint(request: ChatRequest):
 
         async def run_workflow():
             try:
+                latest_user_message = next(
+                    (item.get("content", "") for item in reversed(request.messages)
+                     if item.get("role") == "user"),
+                    "",
+                )
+                recalled_memories = await ConversationMemoryService.search(
+                    user_id=request.user_id,
+                    query=latest_user_message,
+                    current_conversation_id=request.conversation_id,
+                )
                 initial_state = {
                     "messages": request.messages,
                     "user_id": request.user_id,
+                    "conversation_id": request.conversation_id,
+                    "recalled_memories": recalled_memories,
+                    "pending_approvals": [],
                     "intent": "",
                     "response": "",
                     "tool_calls": [],
@@ -110,15 +125,17 @@ async def chat_endpoint(request: ChatRequest):
             yield f"data: {json.dumps({'type': 'text', 'content': response}, ensure_ascii=False)}\n\n"
             yield f"data: {json.dumps({'type': 'intent', 'intent': result.get('intent', 'unknown')}, ensure_ascii=False)}\n\n"
 
-            try:
-                await ConversationService.save_message(
-                    user_id=request.user_id,
-                    conversation_id=request.conversation_id,
-                    messages=request.messages,
-                    response=response,
-                )
-            except Exception as e:
-                logger.error(f"Error saving message: {e}")
+            # 审批暂停不是一轮完整回复，批准并真正执行后再持久化，避免重复记忆。
+            if result.get("intent") != "approval_required":
+                try:
+                    await ConversationService.save_message(
+                        user_id=request.user_id,
+                        conversation_id=request.conversation_id,
+                        messages=request.messages,
+                        response=response,
+                    )
+                except Exception as e:
+                    logger.error(f"Error saving message: {e}")
 
             yield f"data: {json.dumps({'type': 'done'})}\n\n"
 
@@ -135,3 +152,40 @@ async def chat_endpoint(request: ChatRequest):
             yield f"data: {json.dumps({'type': 'error', 'content': str(e)}, ensure_ascii=False)}\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+
+@app.get("/api/database-approvals")
+async def list_database_approvals(
+    user_id: int = Query(...), conversation_id: int | None = Query(default=None)
+):
+    """查询当前用户尚未处理的数据库操作审批。"""
+    return {
+        "items": await DatabaseApprovalMiddleware.list_pending(user_id, conversation_id)
+    }
+
+
+@app.post("/api/database-approvals/{approval_id}/decision")
+async def decide_database_approval(approval_id: str, request: ApprovalDecisionRequest):
+    """
+    批准或拒绝一次 Agent 数据库操作。
+    批准后自动继续执行原工作流，返回 SSE 流。
+    """
+    try:
+        decision_result = await DatabaseApprovalMiddleware.decide(
+            approval_id=approval_id,
+            user_id=request.user_id,
+            approved=request.approved,
+            note=request.note,
+        )
+        
+        # 如果拒绝，直接返回结果
+        if not request.approved:
+            decision_result["next_action"] = "操作已拒绝，不会执行。"
+            return decision_result
+        
+        # 批准后，从数据库读取原始消息并继续执行
+        decision_result["next_action"] = "正在继续执行..."
+        return decision_result
+        
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

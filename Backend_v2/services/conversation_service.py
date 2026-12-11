@@ -8,6 +8,7 @@ from models.conversation import Conversation, DialogueType
 from models.message import Message
 from core.logger import get_logger
 from sqlalchemy import select
+from services.memory_service import ConversationMemoryService
 
 logger = get_logger(service="conversation")
 
@@ -82,7 +83,9 @@ class ConversationService:
                 messages_count = len(result.all())
 
                 # 从消息列表中提取最后一条用户消息
-                user_content = next((msg["content"] for msg in messages if msg["role"] == "user"), "")
+                user_content = next(
+                    (msg["content"] for msg in reversed(messages) if msg["role"] == "user"), ""
+                )
 
                 # 会话的第一轮对话：用用户消息自动生成标题
                 if messages_count == 0:
@@ -91,6 +94,14 @@ class ConversationService:
                 db.add(Message(conversation_id=conversation_id, sender="user", content=user_content))
                 db.add(Message(conversation_id=conversation_id, sender="assistant", content=response))
                 await db.commit()
+
+            # MySQL 是事实记录，向量记忆属于可降级的派生索引；索引失败不回滚消息。
+            await ConversationMemoryService.remember_turn(
+                user_id=user_id,
+                conversation_id=conversation_id,
+                user_content=user_content,
+                assistant_content=response,
+            )
 
         except Exception as e:
             logger.error(f"Error saving conversation: {str(e)}", exc_info=True)
@@ -167,7 +178,7 @@ class ConversationService:
             ]
 
     @staticmethod
-    async def delete_conversation(conversation_id: int):
+    async def delete_conversation(conversation_id: int, user_id: int | None = None):
         """
         删除指定会话及其关联的消息（依赖 ORM 级联删除）。
 
@@ -179,9 +190,39 @@ class ConversationService:
         """
         async with AsyncSessionLocal() as db:
             stmt = select(Conversation).where(Conversation.id == conversation_id)
+            if user_id is not None:
+                stmt = stmt.where(Conversation.user_id == user_id)
             result = await db.execute(stmt)
             conversation = result.scalar_one_or_none()
             if not conversation:
                 raise ValueError(f"Conversation {conversation_id} not found")
+            owner_id = conversation.user_id
             await db.delete(conversation)
             await db.commit()
+        await ConversationMemoryService.forget_conversation(owner_id, conversation_id)
+
+    @staticmethod
+    async def get_last_user_message(conversation_id: int) -> str | None:
+        """
+        获取指定会话中最后一条用户消息。
+        用于审批批准后继续执行。
+
+        Args:
+            conversation_id: 会话 ID
+
+        Returns:
+            最后一条用户消息内容，如果没有则返回 None
+        """
+        async with AsyncSessionLocal() as db:
+            stmt = (
+                select(Message)
+                .where(
+                    Message.conversation_id == conversation_id,
+                    Message.sender == "user"
+                )
+                .order_by(Message.created_at.desc())
+                .limit(1)
+            )
+            result = await db.execute(stmt)
+            message = result.scalar_one_or_none()
+            return message.content if message else None

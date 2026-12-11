@@ -26,6 +26,7 @@ sentence-transformers
 
 # ===== MCP =====
 mcp
+langchain-mcp-adapters
 
 # ===== 工具 =====
 httpx

@@ -21,6 +21,9 @@ class AgentState(TypedDict):
     """
     messages: List[Dict[str, str]]
     user_id: int
+    conversation_id: int
+    recalled_memories: List[Dict]
+    pending_approvals: List[Dict]
     intent: str
     response: str
     tool_calls: List[Dict]

@@ -52,6 +52,15 @@ class Settings(BaseSettings):
 
     # ChromaDB
     CHROMA_DB_PATH: str = "./chroma_db"
+    MEMORY_ENABLED: bool = True
+    MEMORY_COLLECTION: str = "conversation_memory"
+    MEMORY_EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    MEMORY_TOP_K: int = 15
+    MEMORY_MIN_SIMILARITY: float = 0.25
+
+    # Agent 发起的业务数据库操作审批（逗号分隔的 MCP 工具名）
+    DB_APPROVAL_REQUIRED_TOOLS: str = "search_news,search_knowledge_base,analyze_data"
+    DB_APPROVAL_EXPIRE_MINUTES: int = 15
 
     # RAG Service
     RAG_SERVICE_URL: str = "http://localhost:8090"

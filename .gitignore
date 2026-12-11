@@ -54,3 +54,15 @@ Backend_v2/chroma_db/
 
 # ===== Docker =====
 docker-compose.override.yml
+
+# ===== 其他 =====
+Backend_v2/test_api.py
+Backend_v2/test_approval_flow.py
+Backend_v2/check_memory.py
+.trae-html-share-packages/
+111.md
+新建 文本文档 (9).txt
+logs/
+准备/
+项目说明/
+

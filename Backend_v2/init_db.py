@@ -54,7 +54,7 @@ async def create_tables():
     通过 SQLAlchemy metadata 创建所有 ORM 模型对应的数据表。
     必须先导入全部模型，使 Base.metadata 收集到完整的表定义。
     """
-    from models import user, conversation, message, new_policy  # noqa: F401
+    from models import user, conversation, message, new_policy, db_operation_approval  # noqa: F401
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

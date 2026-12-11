@@ -16,3 +16,10 @@ class ChatRequest(BaseModel):
 class ConversationCreateRequest(BaseModel):
     """创建新会话的请求体。"""
     user_id: int
+
+
+class ApprovalDecisionRequest(BaseModel):
+    """人工审批数据库操作。"""
+    user_id: int
+    approved: bool
+    note: Optional[str] = None
